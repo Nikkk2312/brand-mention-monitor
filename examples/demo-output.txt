@@ -1,0 +1,28 @@
+Demo: saved replies from the three sources. Nothing is fetched, sent or written.
+  google_news: 3 results
+  reddit: 2 results
+  hacker_news: 2 results
+  7 fetched, 6 match the terms, 6 new, 0 held from earlier
+  This would be sent:
+
+6 new mentions of Kestrel Systems, Kestrel Fleet
+ALERT: 2 negative (matched: cancelled, outage)
+
+[NEGATIVE] Reddit r/smallbusiness: Got overcharged by Kestrel Fleet after cancelling
+https://www.reddit.com/r/smallbusiness/comments/sample2/overcharged_by_kestrel_fleet/
+[NEGATIVE] Google News, Logistics Today (fictional): Customers report outage at Kestrel Systems after weekend update
+https://news.example/logistics-today/kestrel-outage
+[POSITIVE] Reddit r/fleetmanagement: Anyone using Kestrel Systems for inspection scheduling?
+https://www.reddit.com/r/fleetmanagement/comments/sample1/anyone_using_kestrel_systems/
+[POSITIVE] Hacker News comment: Ask HN: What do small logistics companies use for maintenance?
+https://news.ycombinator.com/item?id=990000002
+[NEUTRAL] Google News, Fleet Weekly (fictional): Kestrel Systems launches predictive maintenance for mid size fleets
+https://news.example/fleet-weekly/kestrel-launch
+[NEUTRAL] Hacker News: Show HN: Open telematics parser that exports to Kestrel Systems and others
+https://dev.example/telematics-parser
+
+  Second run on the same replies:
+  7 fetched, 6 match the terms, 0 new, 0 held from earlier
+  Nothing new. No message sent.
+
+Note: the Reddit replies are saved samples. Live, Reddit has refused this search since November 2026.
