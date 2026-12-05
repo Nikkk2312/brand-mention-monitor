@@ -35,7 +35,7 @@ def test_positive_and_neutral(rules):
     assert classify({"title": "Kestrel Systems announces the launch of a new app", "text": ""}, rules) == ("positive", "launch")
     # whole words only: "launches" does not match "launch"
     assert classify({"title": "Kestrel Systems launches a new app", "text": ""}, rules) == ("neutral", "")
-    assert classify({"title": "Kestrel Systems hires a new CFO", "text": ""}, rules) == ("neutral", "")
+    assert classify({"title": "Kestrel Systems names a new CFO", "text": ""}, rules) == ("neutral", "")
 
 
 def test_classify_all_on_the_fixtures(news, reddit, hn, rules):

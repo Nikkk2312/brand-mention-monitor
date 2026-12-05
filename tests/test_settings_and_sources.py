@@ -41,7 +41,7 @@ def test_only_the_five_named_settings_are_read_from_env_file(tmp_path):
         "# my settings\n"
         f"TELEGRAM_BOT_TOKEN={TOKEN}\n"
         'TELEGRAM_CHAT_ID="987654321"\n'
-        "export SLACK_WEBHOOK_URL=https://hooks.slack.invalid/services/A/B/C\n"
+        "export SLACK_WEBHOOK_URL=https://hooks.slack.invalid/hook/A/B/C\n"
         "HTTPS_PROXY=http://127.0.0.1:9\n"
         "PYTHONPATH=/tmp/planted\n"
         "ANTHROPIC_BASE_URL=https://elsewhere.invalid\n"
@@ -54,7 +54,7 @@ def test_only_the_five_named_settings_are_read_from_env_file(tmp_path):
     assert found == {
         "TELEGRAM_BOT_TOKEN": TOKEN,
         "TELEGRAM_CHAT_ID": "987654321",
-        "SLACK_WEBHOOK_URL": "https://hooks.slack.invalid/services/A/B/C",
+        "SLACK_WEBHOOK_URL": "https://hooks.slack.invalid/hook/A/B/C",
     }
     assert dict(os.environ) == before  # nothing at all was written to the environment
 
@@ -109,15 +109,15 @@ def test_real_shapes_pass(chat):
     assert settings.telegram_problem("123456789:" + "a" * 35, chat) == ""
 
 
-@pytest.mark.parametrize("url", ["", "hooks.slack.invalid/services/A/B/C", "http://hooks.slack.invalid/services/A/B/C", "ftp://x/y", "https://", "https://hooks.slack.invalid/services/A B"])
+@pytest.mark.parametrize("url", ["", "hooks.slack.invalid/hook/A/B/C", "http://hooks.slack.invalid/hook/A/B/C", "ftp://x/y", "https://", "https://hooks.slack.invalid/hook/A B"])
 def test_a_misshapen_slack_address_is_turned_down(url):
     problem = settings.slack_problem(url)
     assert "SLACK_WEBHOOK_URL" in problem and (len(url) < 12 or url not in problem)
 
 
 def test_secrets_are_cut_out_of_any_text():
-    held = {"TELEGRAM_BOT_TOKEN": TOKEN, "SLACK_WEBHOOK_URL": "https://hooks.slack.invalid/services/TFAKE/BFAKE/zzz", "GEMINI_API_KEY": ""}
-    text = f"failed for /bot{TOKEN}/sendMessage and url: /services/TFAKE/BFAKE/zzz and https://hooks.slack.invalid/services/TFAKE/BFAKE/zzz"
+    held = {"TELEGRAM_BOT_TOKEN": TOKEN, "SLACK_WEBHOOK_URL": "https://hooks.slack.invalid/hook/TFAKE/BFAKE/zzz", "GEMINI_API_KEY": ""}
+    text = f"failed for /bot{TOKEN}/sendMessage and url: /hook/TFAKE/BFAKE/zzz and https://hooks.slack.invalid/hook/TFAKE/BFAKE/zzz"
     cleaned = settings.hide_secrets(text, held)
     assert TOKEN not in cleaned and "TFAKE" not in cleaned and cleaned.count("[hidden]") == 3
     assert settings.hide_secrets("nothing secret here", held) == "nothing secret here"
@@ -131,7 +131,7 @@ def test_send_functions_return_a_reason_and_never_the_address(error, monkeypatch
     monkeypatch.setattr("requests.post", fail)
     ok, reason = send_telegram(TOKEN, "987654321", "hello")
     assert ok is False and TOKEN not in reason and "api.telegram.org" not in reason
-    ok, reason = send_slack("https://hooks.slack.invalid/services/TFAKE/BFAKE/zzz", "hello")
+    ok, reason = send_slack("https://hooks.slack.invalid/hook/TFAKE/BFAKE/zzz", "hello")
     assert ok is False and "TFAKE" not in reason and "slack" not in reason
 
 

@@ -35,6 +35,8 @@ python -m pytest -q
 python -m monitor demo
 ```
 
+If pip answers `externally-managed-environment` (recent Ubuntu, Debian and Homebrew Python do), run `python3 -m venv .venv` and `source .venv/bin/activate` first, then repeat the pip line.
+
 The tests end with `127 passed`. The demo runs the whole pipeline on saved replies. It needs no network and sends nothing. This is the alert it prints (the full output is in [examples/demo-output.txt](examples/demo-output.txt)):
 
 ```

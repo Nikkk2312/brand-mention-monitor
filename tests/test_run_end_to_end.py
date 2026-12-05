@@ -10,7 +10,7 @@ from tests.conftest import FakeResponse, mention
 
 # Made up, and built in pieces so that no scanner takes it for a real token.
 TOKEN = "111:" + "not-a-real-token-" + "x" * 8
-WEBHOOK = "https://hooks.slack.invalid/services/TFAKE/BFAKE/not-a-real-webhook"
+WEBHOOK = "https://hooks.slack.invalid/hook/TFAKE/BFAKE/not-a-real-webhook"
 
 GOOD = mention("1", "Kestrel Systems wins a great award")
 BAD = mention("2", "Outage at Kestrel Systems", published="2026-12-04T11:00:00+00:00")
@@ -135,7 +135,7 @@ def test_a_failed_slack_send_never_prints_the_webhook(project, capsys, monkeypat
     project.sources(hacker_news=[GOOD])
 
     def cut(url, **kwargs):
-        raise requests.ConnectionError("HTTPSConnectionPool(host='hooks.slack.invalid'): Max retries exceeded with url: /services/TFAKE/BFAKE/not-a-real-webhook")
+        raise requests.ConnectionError("HTTPSConnectionPool(host='hooks.slack.invalid'): Max retries exceeded with url: /hook/TFAKE/BFAKE/not-a-real-webhook")
 
     monkeypatch.setattr("requests.post", cut)
     assert project.run() == 1
