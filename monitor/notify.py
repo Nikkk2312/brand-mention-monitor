@@ -1,4 +1,9 @@
-"""Build the alert text and send it to Telegram and, optionally, Slack."""
+"""Build the alert text and send it to Telegram and, optionally, Slack.
+
+The send functions return (sent, reason). They never raise for a network
+failure and the reason never holds the bot token or the webhook address, so a
+failed send cannot print a secret or stop the run before the state is saved.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,8 @@ from zoneinfo import ZoneInfo
 import requests
 
 ORDER = {"negative": 0, "positive": 1, "neutral": 2}
+TELEGRAM_LIMIT = 3900  # Telegram caps a message at 4096 characters
+SLACK_LIMIT = 30000    # Slack cuts a webhook message off at 40000
 
 
 def in_quiet_hours(now: datetime, quiet: dict | None) -> bool:
@@ -24,6 +31,19 @@ def in_quiet_hours(now: datetime, quiet: dict | None) -> bool:
     return hour >= start or hour < end
 
 
+def display_title(mention: dict) -> str:
+    """The title on one line. A comment has no title, so the start of its text stands in.
+
+    Google News ends every headline with " - Publisher". The publisher is
+    already shown as the source, so it is cut from the line (not from matching).
+    """
+    title = " ".join((mention.get("title") or (mention.get("text") or "")[:90] or "(no title)").split())
+    publisher = " ".join(str(mention.get("author") or "").split())
+    if publisher and str(mention.get("source", "")).startswith("Google News") and title.endswith(" - " + publisher):
+        title = title[: -len(publisher) - 3].rstrip() or title
+    return title
+
+
 def format_message(mentions: list[dict], terms: list[str]) -> str:
     """Plain text alert. Negative mentions come first and carry a separate alert line."""
     ordered = sorted(mentions, key=lambda m: (ORDER.get(m.get("sentiment", "neutral"), 2), m.get("published", "")), reverse=False)
@@ -31,44 +51,69 @@ def format_message(mentions: list[dict], terms: list[str]) -> str:
     noun = "mention" if len(mentions) == 1 else "mentions"
     lines = [f"{len(mentions)} new {noun} of {', '.join(terms)}"]
     if negatives:
-        lines.append(f"ALERT: {len(negatives)} negative (matched: {', '.join(sorted({m.get('matched', '') for m in negatives if m.get('matched')}))})")
+        words = sorted({m.get("matched", "") for m in negatives if m.get("matched")})
+        lines.append(f"ALERT: {len(negatives)} negative" + (f" (matched: {', '.join(words)})" if words else ""))
     lines.append("")
     for m in ordered:
         tag = m.get("sentiment", "neutral").upper()
-        title = m.get("title") or (m.get("text") or "")[:90] or "(no title)"
-        lines.append(f"[{tag}] {m.get('source', '')}: {title}")
-        lines.append(m.get("url", ""))
+        lines.append(f"[{tag}] {m.get('source', '')}: {display_title(m)}")
+        if m.get("url"):
+            lines.append(m["url"])
     return "\n".join(lines).strip()
 
 
-def send_telegram(token: str, chat_id: str, text: str, timeout: int = 20) -> bool:
+def _failure(error: requests.RequestException) -> str:
+    """A short reason for a failed request. Never str(error): that text holds the address, and the address holds the secret."""
+    if isinstance(error, requests.Timeout):
+        return "the request timed out"
+    if isinstance(error, requests.ConnectionError):
+        return "could not connect"
+    return f"the request failed ({type(error).__name__})"
+
+
+def _reply_text(response) -> str:
+    return " ".join((response.text or "").split())[:200]
+
+
+def send_telegram(token: str, chat_id: str, text: str, timeout: int = 20) -> tuple[bool, str]:
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    # Telegram caps a message at 4096 characters.
-    for chunk in _chunks(text, 3900):
-        response = requests.post(url, json={"chat_id": chat_id, "text": chunk, "disable_web_page_preview": True}, timeout=timeout)
+    for chunk in _chunks(text, TELEGRAM_LIMIT):
+        try:
+            response = requests.post(url, json={"chat_id": chat_id, "text": chunk, "disable_web_page_preview": True}, timeout=timeout)
+        except requests.RequestException as error:
+            return False, _failure(error)
         if not response.ok:
-            print(f"Telegram error {response.status_code}: {response.text[:200]}")
-            return False
-    return True
+            return False, f"Telegram answered {response.status_code}: {_reply_text(response)}"
+    return True, ""
 
 
-def send_slack(webhook_url: str, text: str, timeout: int = 20) -> bool:
-    response = requests.post(webhook_url, json={"text": text}, timeout=timeout)
-    if not response.ok:
-        print(f"Slack error {response.status_code}: {response.text[:200]}")
-        return False
-    return True
+def send_slack(webhook_url: str, text: str, timeout: int = 20) -> tuple[bool, str]:
+    for chunk in _chunks(text, SLACK_LIMIT):
+        try:
+            response = requests.post(webhook_url, json={"text": chunk}, timeout=timeout)
+        except requests.RequestException as error:
+            return False, _failure(error)
+        if not response.ok:
+            return False, f"Slack answered {response.status_code}: {_reply_text(response)}"
+    return True, ""
 
 
 def _chunks(text: str, size: int) -> list[str]:
+    """Split on line ends so no piece is longer than size. A single line longer than size is cut."""
     if len(text) <= size:
         return [text]
     out, current = [], ""
     for line in text.splitlines():
+        while len(line) > size:
+            if current:
+                out.append(current)
+                current = ""
+            out.append(line[:size])
+            line = line[size:]
         if len(current) + len(line) + 1 > size:
             out.append(current)
             current = ""
         current += line + "\n"
-    if current:
+    if current.strip():
         out.append(current)
     return out

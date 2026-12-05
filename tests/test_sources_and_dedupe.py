@@ -13,7 +13,7 @@ def test_google_news_fixture_parses(news):
 
 
 def test_reddit_fixture_parses(reddit):
-    assert [m["id"] for m in reddit] == ["reddit:ab12cd", "reddit:ef34gh"]
+    assert [m["id"] for m in reddit] == ["reddit:sample1", "reddit:sample2"]
     assert reddit[0]["source"] == "Reddit r/fleetmanagement"
     assert reddit[0]["url"].startswith("https://www.reddit.com/r/fleetmanagement/")
     assert "spreadsheet" in reddit[0]["text"]
@@ -21,11 +21,11 @@ def test_reddit_fixture_parses(reddit):
 
 def test_hn_fixture_parses_stories_and_comments(hn):
     story, comment = hn
-    assert story["id"] == "hn:48100001" and story["source"] == "Hacker News"
-    assert story["url"] == "https://example.dev/telematics-parser"
+    assert story["id"] == "hn:990000001" and story["source"] == "Hacker News"
+    assert story["url"] == "https://dev.example/telematics-parser"
     assert comment["source"] == "Hacker News comment"
     assert comment["title"].startswith("Ask HN")
-    assert comment["url"] == "https://news.ycombinator.com/item?id=48100002"
+    assert comment["url"] == "https://news.ycombinator.com/item?id=990000002"
 
 
 def test_ids_are_stable_across_parses(news):
@@ -50,14 +50,14 @@ def test_state_round_trip(tmp_path, reddit):
     remember(reddit, state, notified=True)
     save_state(state, path)
     loaded = load_state(path)
-    assert set(loaded["seen"]) == {"reddit:ab12cd", "reddit:ef34gh"}
+    assert set(loaded["seen"]) == {"reddit:sample1", "reddit:sample2"}
     assert new_mentions(reddit, loaded) == []
 
 
 def test_held_mentions_are_remembered_but_not_notified(hn):
     state = {"version": 1, "seen": {}}
     remember(hn, state, notified=False)
-    assert set(held_back(state)) == {"hn:48100001", "hn:48100002"}
+    assert set(held_back(state)) == {"hn:990000001", "hn:990000002"}
     remember(hn, state, notified=True)
     assert held_back(state) == []
 
@@ -86,4 +86,4 @@ def test_reddit_rss_fallback_gives_the_same_ids_as_json(reddit):
     assert [m["id"] for m in via_rss] == [m["id"] for m in reddit]
     assert via_rss[0]["source"] == "Reddit r/fleetmanagement"
     assert "spreadsheet" in via_rss[0]["text"] and "<" not in via_rss[0]["text"]
-    assert via_rss[0]["author"] == "dispatch_dan"
+    assert via_rss[0]["author"] == "sample_user_1"

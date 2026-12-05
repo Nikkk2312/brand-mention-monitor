@@ -41,10 +41,10 @@ def test_positive_and_neutral(rules):
 def test_classify_all_on_the_fixtures(news, reddit, hn, rules):
     out = classify_all(news + reddit + hn, rules)
     by_id = {m["id"]: m["sentiment"] for m in out}
-    assert by_id["reddit:ef34gh"] == "negative"      # overcharged
-    assert by_id["hn:48100002"] == "positive"        # great, best
+    assert by_id["reddit:sample2"] == "negative"      # overcharged
+    assert by_id["hn:990000002"] == "positive"        # great, best
     # "would love to hear" trips the keyword rule. The optional LLM pass exists for cases like this.
-    assert by_id["reddit:ab12cd"] == "positive"
+    assert by_id["reddit:sample1"] == "positive"
 
 
 def test_message_puts_negatives_first_with_alert_line(news, rules):

@@ -4,7 +4,8 @@ terms:
   include:                 # a mention must contain one of these (whole words, any case)
     - "Kestrel Systems"
     - "Kestrel Fleet"
-  strict_match: true       # the exact phrase must be in the title or text we get back
+  strict_match: true       # the exact phrase must be in the title or text we get back,
+                           # and a phrase of several words is searched for in quotes
   exclude:                 # and none of these
     - "kestrel bird"
     - "falcon"
@@ -12,11 +13,12 @@ terms:
 
 sources:
   google_news: true
-  reddit: true
+  reddit: false            # Reddit closed its public search feeds in November 2026.
+                           # Switched on, it is refused and the run says so once.
   hacker_news: true
 
 limits:
-  per_source: 25           # results per source per term, each run
+  per_source: 25           # newest results kept per source per term, each run (1 to 100)
 
 classify:
   negative:                # the first negative word found wins
@@ -46,7 +48,7 @@ classify:
     - growth
     - saved us
 
-notify:
+notify:                    # with no channel set up, the alert is printed in the run log instead
   telegram: true           # needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
   slack: false             # needs SLACK_WEBHOOK_URL
 
@@ -55,5 +57,6 @@ quiet_hours:               # hold alerts between these hours, send them at the n
   start: 23
   end: 7
 
-state_file: state/seen.json
-keep_days: 90              # ids older than this are pruned from the state file
+state_file: state/seen.json   # read from the folder this file is in
+keep_days: 90              # ids older than this are pruned from the state file,
+                           # and a mention dated before this is not treated as new
